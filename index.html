@@ -3,42 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fotos para os irmãos</title>
-<meta name="description" content="Galeria de fotos pública onde os visitantes veem as fotos em grade, separadas por álbum, abrem cada uma em tela cheia e salvam no celular ou computador. Parece um álbum de fotos online simples.">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<title>Fotos | Igreja Batista Recomeçar</title>
+<meta name="description" content="Galeria de fotos da Igreja Batista Recomeçar. Veja as fotos dos cultos e eventos e salve no seu celular.">
+<meta name="theme-color" content="#0fb98a">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<meta property="og:title" content="Fotos | Igreja Batista Recomeçar">
+<meta property="og:image" content="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#14181d);--ink:light-dark(#1c2128,#eef0f2);--soft:light-dark(#5b6370,#a4acb7);--band:light-dark(#1f4e5f,#0f2e39);--card:light-dark(#fff,#1d232a);--line:light-dark(#e4ded4,#2b333c);--acc:#e0913a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--g1:#00e08a;--g2:#0aa391;--g:#0fb98a;--dk:#0d2b25;--bg:#fff;--soft:#5b6b66;--line:#e2efe9;--tint:#f2fbf7}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--band);color:#fff;padding:36px 16px 28px}
+body{margin:0;background:var(--bg);color:var(--dk);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:center;padding:14px 16px}
+.top img{height:clamp(52px,12vw,76px);width:auto;display:block}
+.hero{background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff;padding:30px 16px 34px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border:3px solid rgba(255,255,255,.25);border-radius:50%}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-h1{font:600 clamp(32px,6vw,50px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px}
-header p{margin:0;color:#cfe3ea;max-width:60ch}
+h1{font:900 clamp(32px,7vw,50px)/1.05 Nunito,system-ui,sans-serif;margin:0 0 8px}
+.hero p{margin:0;font-size:17px;max-width:60ch;color:#eafff6}
 button,select,a.btn{font:inherit;font-size:16px}
-button,a.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:#1b1206;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
-button.ghost{background:transparent;color:#fff;border:1px solid #4a525c}
-button:focus-visible,select:focus-visible,a:focus-visible,.ph:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,a.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--g);color:#fff;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+button:focus-visible,select:focus-visible,a:focus-visible,.ph:focus-visible{outline:3px solid var(--g1);outline-offset:2px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 14px}
-select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding-bottom:48px}
-.ph{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer;border:0;padding:0}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
+select{min-height:44px;border-radius:999px;border:1.5px solid var(--g);background:var(--tint);color:var(--dk);padding:0 16px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding-bottom:40px}
+.ph{aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--line);cursor:pointer;border:0;padding:0}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.ph:hover img{transform:scale(1.04)}
+@media(prefers-reduced-motion:reduce){.ph img{transition:none}}
 .msg{color:var(--soft);padding:30px 0}
-#view{position:fixed;inset:0;background:rgba(8,10,12,.95);display:none;flex-direction:column;z-index:10;color:#fff}
+footer{background:var(--dk);color:#bfe9da;text-align:center;padding:22px 16px;font-size:14px}
+footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 8px}
+#view{position:fixed;inset:0;background:rgba(6,28,23,.96);display:none;flex-direction:column;z-index:10;color:#fff}
 #view.open{display:flex}
-.top{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px}
-.top span{font-size:14px;color:#c9cfd6}
+.top2{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px}
+.top2 span{font-size:14px;color:#bfe9da}
 .img{flex:1;display:flex;align-items:center;justify-content:center;padding:8px;min-height:0}
-#vImg{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:default}
-#hint{font-size:14px;color:#c9cfd6;text-align:center;padding:0 12px 6px}
+#vImg{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:default;border-radius:6px}
+#hint{font-size:14px;color:#bfe9da;text-align:center;padding:0 12px 6px}
 .nav{display:flex;justify-content:center;gap:10px;padding:8px 12px 18px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<h1>Fotos para os irmãos</h1>
-<p>Toque numa foto para ver em tamanho grande e salvar.</p>
+<div class="top"><div class="wrap"><img src="logo.png" alt="Igreja Batista Recomeçar"></div></div>
+<header class="hero"><div class="wrap">
+<h1>Galeria de fotos</h1>
+<p>Reviva os nossos momentos juntos. Toque numa foto para ver em tamanho grande e baixar.</p>
 </div></header>
 <main class="wrap">
 <div class="bar">
@@ -47,9 +60,10 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 </div>
 <div id="grid" class="grid"><p class="msg">Carregando fotos…</p></div>
 </main>
+<footer><img src="icone.png" alt="">Igreja Batista Recomeçar</footer>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Foto">
-<div class="top"><span id="vInfo"></span><button id="vClose" class="ghost">Fechar</button></div>
+<div class="top2"><span id="vInfo"></span><button id="vClose" class="ghost">Fechar</button></div>
 <div class="img"><img id="vImg" alt=""></div>
 <div id="hint">Se o botão não funcionar no seu celular, toque e segure a foto e escolha “Salvar imagem”.</div>
 <div class="nav"><button id="vPrev" class="ghost">‹ Anterior</button><a id="vOpen" class="btn" download>Baixar foto</a><button id="vNext" class="ghost">Próxima ›</button></div>
