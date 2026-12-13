@@ -34,6 +34,20 @@ select{min-height:44px;border-radius:999px;border:1.5px solid var(--g);backgroun
 .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
 .ph:hover img{transform:scale(1.04)}
 @media(prefers-reduced-motion:reduce){.ph img{transition:none}}
+.albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;padding-bottom:40px}
+.alb{display:block;text-align:left;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(13,43,37,.08);color:var(--dk)}
+.alb .cv{aspect-ratio:4/3;position:relative;background:var(--line)}
+.alb .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.alb .n{position:absolute;right:10px;bottom:10px;background:rgba(13,43,37,.8);color:#fff;font-size:14px;font-weight:800;padding:4px 10px;border-radius:999px}
+.alb b{display:block;font-size:19px;line-height:1.2;padding:14px 16px 4px}
+.alb small{display:block;padding:0 16px 16px;color:var(--g);font-weight:800;font-size:15px}
+.alb:hover{border-color:var(--g)}
+h2{font:900 clamp(24px,5vw,32px)/1.15 Nunito,system-ui,sans-serif;margin:0 0 4px}
+.sub{margin:0 0 16px;color:var(--soft)}
+button.back{background:var(--tint);color:var(--g2);border:1.5px solid var(--g)}
+[hidden]{display:none!important}
+main.wrap{padding-top:24px}
+.bar{margin:0 0 14px}
 .msg{color:var(--soft);padding:30px 0}
 footer{background:var(--dk);color:#bfe9da;text-align:center;padding:22px 16px;font-size:14px}
 footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 8px}
@@ -51,14 +65,14 @@ footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 
 <div class="top"><div class="wrap"><img src="logo.png" alt="Igreja Batista Recomeçar"></div></div>
 <header class="hero"><div class="wrap">
 <h1>Galeria de fotos</h1>
-<p>Reviva os nossos momentos juntos. Toque numa foto para ver em tamanho grande e baixar.</p>
+<p>Reviva os nossos momentos juntos. Escolha o evento, toque na foto e baixe.</p>
 </div></header>
 <main class="wrap">
-<div class="bar">
-<select id="filter" aria-label="Álbum"><option value="">Todos os álbuns</option></select>
-<span id="count" style="color:var(--soft)"></span>
-</div>
-<div id="grid" class="grid"><p class="msg">Carregando fotos…</p></div>
+<div class="bar"><button id="back" class="back" hidden>‹ Voltar aos eventos</button></div>
+<h2 id="ttl">Eventos</h2>
+<p id="count" class="sub"></p>
+<div id="albums" class="albums"><p class="msg">Carregando eventos…</p></div>
+<div id="grid" class="grid" hidden></div>
 </main>
 <footer><img src="icone.png" alt="">Igreja Batista Recomeçar</footer>
 
@@ -72,19 +86,37 @@ footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 
 <script>
 {
 const $=s=>document.querySelector(s);
-const grid=$('#grid'),filter=$('#filter'),count=$('#count');
-let photos=[],shown=[],cur=-1;
-function render(){
-  shown=photos.filter(p=>!filter.value||p.album===filter.value);
-  count.textContent=shown.length?shown.length+(shown.length===1?' foto':' fotos'):'';
-  grid.innerHTML='';
-  if(!shown.length){const m=document.createElement('p');m.className='msg';m.textContent='As fotos serão colocadas aqui em breve.';grid.append(m);return}
+const albumsEl=$('#albums'),grid=$('#grid'),count=$('#count'),ttl=$('#ttl'),back=$('#back');
+let photos=[],albums=[],shown=[],cur=-1;
+const slug=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const n=k=>k+(k===1?' foto':' fotos');
+function home(){
+  ttl.textContent='Eventos';back.hidden=true;grid.hidden=true;albumsEl.hidden=false;
+  count.textContent='Escolha um evento para ver as fotos.';
+  albumsEl.innerHTML='';
+  if(!albums.length){const m=document.createElement('p');m.className='msg';m.textContent='Os álbuns serão colocados aqui em breve.';albumsEl.append(m);return}
+  for(const a of albums){
+    const b=document.createElement('button');b.className='alb';
+    const cv=document.createElement('div');cv.className='cv';
+    const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=a.items[0].thumb||a.items[0].src;
+    const c=document.createElement('span');c.className='n';c.textContent=n(a.items.length);
+    cv.append(im,c);
+    const t=document.createElement('b');t.textContent=a.name;
+    const v=document.createElement('small');v.textContent='Ver fotos ›';
+    b.append(cv,t,v);b.onclick=()=>{location.hash=a.id};albumsEl.append(b);
+  }
+}
+function album(a){
+  shown=a.items;ttl.textContent=a.name;count.textContent=n(shown.length);
+  back.hidden=false;albumsEl.hidden=true;grid.hidden=false;grid.innerHTML='';
   shown.forEach((p,i)=>{
     const b=document.createElement('button');b.className='ph';b.setAttribute('aria-label','Abrir foto '+(i+1));
     const im=document.createElement('img');im.loading='lazy';im.src=p.thumb||p.src;im.alt='';
     b.append(im);b.onclick=()=>open(i);grid.append(b);
   });
+  window.scrollTo(0,0);
 }
+function route(){close();const a=albums.find(x=>x.id===location.hash.slice(1));a?album(a):home()}
 function open(i){
   cur=i;const p=shown[i];
   $('#vImg').src=p.src;
@@ -92,16 +124,19 @@ function open(i){
   $('#vInfo').textContent=p.album+' · '+(i+1)+' de '+shown.length;
   $('#view').classList.add('open');$('#vClose').focus();
 }
-const close=()=>{$('#view').classList.remove('open');cur=-1};
+function close(){$('#view').classList.remove('open');cur=-1}
 const step=d=>{if(cur>=0)open((cur+d+shown.length)%shown.length)};
 $('#vClose').onclick=close;$('#vPrev').onclick=()=>step(-1);$('#vNext').onclick=()=>step(1);
+back.onclick=()=>{history.length>1&&location.hash?history.back():(location.hash='')};
 document.addEventListener('keydown',e=>{if(cur<0)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-filter.onchange=render;
+window.addEventListener('hashchange',route);
 fetch('fotos.json').then(r=>r.json()).then(list=>{
-  photos=(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.src==='string').map(p=>({src:p.src,thumb:p.thumb,album:String(p.album||'Fotos')}));
-  for(const a of [...new Set(photos.map(p=>p.album))]){const o=document.createElement('option');o.value=a;o.textContent=a;filter.append(o)}
-  render();
-}).catch(()=>{photos=[];render()});
+  photos=(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.src==='string').map(p=>({src:p.src,thumb:p.thumb,album:String(p.album||'Fotos'),at:+p.at||0}));
+  const m=new Map();
+  for(const p of photos){if(!m.has(p.album))m.set(p.album,{name:p.album,id:slug(p.album)||'fotos',items:[],at:0});const a=m.get(p.album);a.items.push(p);a.at=Math.max(a.at,p.at)}
+  albums=[...m.values()].sort((x,y)=>y.at-x.at);
+  route();
+}).catch(()=>{albums=[];route()});
 }
 </script>
 </body>
