@@ -36,7 +36,7 @@ select{min-height:44px;border-radius:999px;border:1.5px solid var(--g);backgroun
 @media(prefers-reduced-motion:reduce){.ph img{transition:none}}
 .albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;padding-bottom:40px}
 .alb{display:block;text-align:left;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(13,43,37,.08);color:var(--dk)}
-.alb .cv{aspect-ratio:4/3;position:relative;background:var(--line)}
+.alb .cv{aspect-ratio:16/9;position:relative;background:var(--line)}
 .alb .cv img{width:100%;height:100%;object-fit:cover;display:block}
 .alb .n{position:absolute;right:10px;bottom:10px;background:rgba(13,43,37,.8);color:#fff;font-size:14px;font-weight:800;padding:4px 10px;border-radius:999px}
 .alb b{display:block;font-size:19px;line-height:1.2;padding:14px 16px 4px}
@@ -98,7 +98,7 @@ function home(){
   for(const a of albums){
     const b=document.createElement('button');b.className='alb';
     const cv=document.createElement('div');cv.className='cv';
-    const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=a.items[0].thumb||a.items[0].src;
+    const im=document.createElement('img');im.loading='lazy';im.alt='';const cov=covers[a.name];im.src=typeof cov==='string'?cov:(a.items[0].thumb||a.items[0].src);
     const c=document.createElement('span');c.className='n';c.textContent=n(a.items.length);
     cv.append(im,c);
     const t=document.createElement('b');t.textContent=a.name;
@@ -130,7 +130,8 @@ $('#vClose').onclick=close;$('#vPrev').onclick=()=>step(-1);$('#vNext').onclick=
 back.onclick=()=>{history.length>1&&location.hash?history.back():(location.hash='')};
 document.addEventListener('keydown',e=>{if(cur<0)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 window.addEventListener('hashchange',route);
-fetch('fotos.json').then(r=>r.json()).then(list=>{
+let covers={};
+fetch('capas.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{covers=c&&typeof c==='object'?c:{};return fetch('fotos.json')}).then(r=>r.json()).then(list=>{
   photos=(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.src==='string').map(p=>({src:p.src,thumb:p.thumb,album:String(p.album||'Fotos'),at:+p.at||0}));
   const m=new Map();
   for(const p of photos){if(!m.has(p.album))m.set(p.album,{name:p.album,id:slug(p.album)||'fotos',items:[],at:0});const a=m.get(p.album);a.items.push(p);a.at=Math.max(a.at,p.at)}
