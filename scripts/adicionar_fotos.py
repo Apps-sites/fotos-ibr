@@ -12,7 +12,7 @@ slug = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', album).encode('a
 out = root / 'fotos' / slug; (out / 'mini').mkdir(parents=True, exist_ok=True)
 data = json.loads((root / 'fotos.json').read_text())
 new = []
-n = len(list(out.glob('*.jpg')))
+n = len(list(out.glob(f'{slug}-*.jpg')))
 for f in files:
     n += 1
     im = ImageOps.exif_transpose(Image.open(f)).convert('RGB')
