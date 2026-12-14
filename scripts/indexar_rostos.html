@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><script src="../rosto/face-api.js"></script>
+<script>
+// Usado por indexar_rostos.js: acha os rostos de uma foto e devolve as "impressões" (128 números).
+window.pronto=(async()=>{
+  const M='../rosto/modelos';
+  await faceapi.nets.ssdMobilenetv1.loadFromUri(M);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(M);
+  await faceapi.nets.faceRecognitionNet.loadFromUri(M);
+})();
+async function detectar(img){
+  const opt=new faceapi.SsdMobilenetv1Options({minConfidence:0.45,maxResults:60});
+  const r=await faceapi.detectAllFaces(img,opt).withFaceLandmarks().withFaceDescriptors();
+  return r.filter(f=>f.detection.box.width>=40).map(f=>({d:Array.from(f.descriptor),b:[f.detection.box.x,f.detection.box.y,f.detection.box.width,f.detection.box.height]}));
+}
+window.indexar=async src=>{
+  await window.pronto;
+  const img=await faceapi.fetchImage('../'+src);
+  let faces=await detectar(img);
+  // fotos de grupo: procura também em pedaços ampliados, para achar rostos pequenos
+  const W=img.naturalWidth,H=img.naturalHeight;
+  for(const [x,y] of [[0,0],[.5,0],[0,.5],[.5,.5],[.25,.25]]){
+    const c=document.createElement('canvas');c.width=W*.5;c.height=H*.5;
+    c.getContext('2d').drawImage(img,-x*W,-y*H);
+    for(const f of await detectar(c)){
+      f.b=[f.b[0]+x*W,f.b[1]+y*H,f.b[2],f.b[3]];
+      const dup=faces.some(g=>Math.hypot(g.b[0]+g.b[2]/2-f.b[0]-f.b[2]/2,g.b[1]+g.b[3]/2-f.b[1]-f.b[3]/2)<Math.max(g.b[2],f.b[2])*.5);
+      if(!dup)faces.push(f);
+    }
+  }
+  return faces.map(f=>f.d.map(v=>Math.round(v*1000)/1000));
+};
+</script>

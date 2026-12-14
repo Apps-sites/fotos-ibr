@@ -48,6 +48,20 @@ button.back{background:var(--tint);color:var(--g2);border:1.5px solid var(--g)}
 [hidden]{display:none!important}
 main.wrap{padding-top:24px}
 .bar{margin:0 0 14px}
+button.find{margin-top:18px;background:#fff;color:var(--g2);box-shadow:0 4px 14px rgba(13,43,37,.18)}
+#face{position:fixed;inset:0;background:rgba(6,28,23,.7);display:none;align-items:center;justify-content:center;z-index:11;padding:16px}
+#face.open{display:flex}
+.card{background:#fff;color:var(--dk);border-radius:20px;max-width:440px;width:100%;padding:24px;max-height:100%;overflow:auto}
+.card h3{font:900 24px/1.2 Nunito,system-ui,sans-serif;margin:0 0 8px}
+.card p{margin:0 0 12px}
+.card .note{font-size:14px;color:var(--soft);background:var(--tint);border-radius:12px;padding:10px 12px}
+.card .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.card label.btn{min-height:44px;padding:0 18px;border-radius:999px;background:var(--g);color:#fff;font-weight:800;cursor:pointer;display:inline-flex;align-items:center}
+.card label.btn.alt{background:var(--tint);color:var(--g2);border:1.5px solid var(--g)}
+.card input{position:absolute;opacity:0;width:1px;height:1px}
+.card button.x{background:transparent;color:var(--soft);border:1.5px solid var(--line)}
+#fStatus{font-weight:800;color:var(--g2);min-height:1.5em}
+.sel{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:3px solid var(--g)}
 .msg{color:var(--soft);padding:30px 0}
 footer{background:var(--dk);color:#bfe9da;text-align:center;padding:22px 16px;font-size:14px}
 footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 8px}
@@ -66,6 +80,7 @@ footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 
 <header class="hero"><div class="wrap">
 <h1>Galeria de fotos</h1>
 <p>Reviva os nossos momentos juntos. Escolha o evento, toque na foto e baixe.</p>
+<button id="findBtn" class="find">📷 Encontrar minhas fotos</button>
 </div></header>
 <main class="wrap">
 <div class="bar"><button id="back" class="back" hidden>‹ Voltar aos eventos</button></div>
@@ -74,6 +89,20 @@ footer img{width:44px;height:44px;border-radius:50%;display:block;margin:0 auto 
 <div id="albums" class="albums"><p class="msg">Carregando eventos…</p></div>
 <div id="grid" class="grid" hidden></div>
 </main>
+<div id="face" role="dialog" aria-modal="true" aria-labelledby="fT">
+<div class="card">
+<h3 id="fT">Encontrar minhas fotos</h3>
+<p>Tire uma selfie ou escolha uma foto sua com o rosto bem visível, de frente e com boa luz. O site procura você nas fotos dos eventos.</p>
+<p class="note">🔒 Sua selfie fica só no seu celular: ela não é enviada nem guardada em lugar nenhum. Para a busca funcionar, o site guarda uma marcação numérica dos rostos que aparecem nas fotos publicadas. Não quer aparecer na busca ou nas fotos? Fale com a liderança da igreja que a gente tira.</p>
+<img id="fSel" class="sel" alt="Sua foto" hidden>
+<p id="fStatus" role="status" aria-live="polite"></p>
+<div class="acts">
+<label class="btn">📷 Tirar selfie<input id="fCam" type="file" accept="image/*" capture="user"></label>
+<label class="btn alt">🖼️ Escolher foto<input id="fPick" type="file" accept="image/*"></label>
+<button id="fClose" class="x">Cancelar</button>
+</div>
+</div>
+</div>
 <footer><img src="icone.png" alt="">Igreja Batista Recomeçar</footer>
 
 <div id="view" role="dialog" aria-modal="true" aria-label="Foto">
@@ -116,7 +145,7 @@ function album(a){
   });
   window.scrollTo(0,0);
 }
-function route(){close();const a=albums.find(x=>x.id===location.hash.slice(1));a?album(a):home()}
+function route(){close();if(location.hash==='#minhas-fotos')return mine();const a=albums.find(x=>x.id===location.hash.slice(1));a?album(a):home()}
 function open(i){
   cur=i;const p=shown[i];
   $('#vImg').src=p.src;
@@ -130,6 +159,53 @@ $('#vClose').onclick=close;$('#vPrev').onclick=()=>step(-1);$('#vNext').onclick=
 back.onclick=()=>{history.length>1&&location.hash?history.back():(location.hash='')};
 document.addEventListener('keydown',e=>{if(cur<0)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 window.addEventListener('hashchange',route);
+// ---- Encontrar minhas fotos (reconhecimento facial feito só no aparelho) ----
+const face=$('#face'),fStatus=$('#fStatus');
+let found=null,busy=false,modelsP=null,rostosP=null;
+const loadScript=src=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=err;document.head.append(s)});
+function loadModels(){
+  return modelsP||(modelsP=(async()=>{
+    await loadScript('rosto/face-api.js');const M='rosto/modelos';
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M)]);
+  })().catch(e=>{modelsP=null;throw e}));
+}
+function openFace(){face.classList.add('open');fStatus.textContent='';$('#fSel').hidden=true;$('#fCam').focus();loadModels().catch(()=>{});rostosP=rostosP||fetch('rostos.json').then(r=>r.json()).catch(e=>{rostosP=null;throw e})}
+function closeFace(){if(!busy)face.classList.remove('open')}
+$('#findBtn').onclick=openFace;$('#fClose').onclick=closeFace;
+face.addEventListener('click',e=>{if(e.target===face)closeFace()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&face.classList.contains('open'))closeFace()});
+const dist=(a,b)=>{let s=0;for(let i=0;i<128;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)};
+async function search(file){
+  if(!file||busy)return;busy=true;
+  const url=URL.createObjectURL(file);
+  try{
+    fStatus.textContent='Carregando o reconhecimento… (na primeira vez pode levar alguns segundos)';
+    await loadModels();const rostos=await rostosP;
+    fStatus.textContent='Procurando seu rosto…';
+    const img=await faceapi.fetchImage(url);
+    let r=null;
+    for(const size of [416,608,320,800]){r=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:.3})).withFaceLandmarks().withFaceDescriptor();if(r)break}
+    if(!r){fStatus.textContent='Não encontramos um rosto nessa foto. Tente outra, de frente e com boa luz.';return}
+    const b=r.detection.box,c=document.createElement('canvas'),pad=b.width*.3;c.width=c.height=192;
+    c.getContext('2d').drawImage(img,b.x-pad,b.y-pad,b.width+2*pad,b.height+2*pad,0,0,192,192);
+    $('#fSel').src=c.toDataURL('image/jpeg',.8);$('#fSel').hidden=false;
+    fStatus.textContent='Procurando você nas fotos…';
+    const me=r.descriptor,res=[];
+    for(const p of photos){const fs=rostos[p.src];if(!Array.isArray(fs)||!fs.length)continue;const d=Math.min(...fs.map(f=>dist(me,f)));if(d<.49)res.push([d,p])}
+    res.sort((x,y)=>x[0]-y[0]);found=res.map(x=>x[1]);
+    busy=false;face.classList.remove('open');
+    if(location.hash==='#minhas-fotos')route();else location.hash='minhas-fotos';
+  }catch(e){fStatus.textContent='Não foi possível carregar o reconhecimento. Verifique sua internet e tente de novo.'}
+  finally{busy=false;URL.revokeObjectURL(url)}
+}
+for(const id of ['#fCam','#fPick'])$(id).onchange=e=>{search(e.target.files[0]);e.target.value=''};
+function mine(){
+  if(!found){location.hash='';return}
+  shown=found;ttl.textContent='Suas fotos';back.hidden=false;albumsEl.hidden=true;grid.hidden=false;grid.innerHTML='';
+  count.textContent=found.length?(found.length===1?'Achamos 1 foto em que você aparece.':'Achamos '+found.length+' fotos em que você aparece.')+' Pode ter alguma de outra pessoa parecida, e alguma sua pode ter ficado de fora: veja também os álbuns.':'Não achamos você nas fotos. Tente outra selfie, de frente e com boa luz, ou procure nos álbuns.';
+  shown.forEach((p,i)=>{const b=document.createElement('button');b.className='ph';b.setAttribute('aria-label','Abrir foto '+(i+1));const im=document.createElement('img');im.loading='lazy';im.src=p.thumb||p.src;im.alt='';b.append(im);b.onclick=()=>open(i);grid.append(b)});
+  window.scrollTo(0,0);
+}
 let covers={};
 fetch('capas.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{covers=c&&typeof c==='object'?c:{};return fetch('fotos.json')}).then(r=>r.json()).then(list=>{
   photos=(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.src==='string').map(p=>({src:p.src,thumb:p.thumb,album:String(p.album||'Fotos'),at:+p.at||0}));
