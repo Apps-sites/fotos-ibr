@@ -128,10 +128,10 @@ function home(){
     const b=document.createElement('button');b.className='alb';
     const cv=document.createElement('div');cv.className='cv';
     const im=document.createElement('img');im.loading='lazy';im.alt='';const cov=covers[a.name];im.src=typeof cov==='string'?cov:(a.items[0].thumb||a.items[0].src);
-    const c=document.createElement('span');c.className='n';c.textContent=n(a.items.length);
+    const c=document.createElement('span');c.className='n';c.textContent=a.items.length?n(a.items.length):'Em breve';
     cv.append(im,c);
     const t=document.createElement('b');t.textContent=a.name;
-    const v=document.createElement('small');v.textContent='Ver fotos ›';
+    const v=document.createElement('small');v.textContent=a.items.length?'Ver fotos ›':'Fotos em breve';
     b.append(cv,t,v);b.onclick=()=>{location.hash=a.id};albumsEl.append(b);
   }
 }
@@ -143,6 +143,7 @@ function album(a){
     const im=document.createElement('img');im.loading='lazy';im.src=p.thumb||p.src;im.alt='';
     b.append(im);b.onclick=()=>open(i);grid.append(b);
   });
+  if(!shown.length){count.textContent='As fotos serão colocadas aqui em breve.';const cv=covers[a.name];if(typeof cv==='string'){const im=document.createElement('img');im.src=cv;im.alt=a.name;im.style.cssText='grid-column:1/-1;width:100%;max-width:720px;border-radius:18px;margin:0 auto';grid.append(im)}}
   window.scrollTo(0,0);
 }
 function route(){close();if(location.hash==='#minhas-fotos')return mine();const a=albums.find(x=>x.id===location.hash.slice(1));a?album(a):home()}
@@ -211,6 +212,7 @@ fetch('capas.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{covers=c&
   photos=(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.src==='string').map(p=>({src:p.src,thumb:p.thumb,album:String(p.album||'Fotos'),at:+p.at||0}));
   const m=new Map();
   for(const p of photos){if(!m.has(p.album))m.set(p.album,{name:p.album,id:slug(p.album)||'fotos',items:[],at:0});const a=m.get(p.album);a.items.push(p);a.at=Math.max(a.at,p.at)}
+  for(const k of Object.keys(covers))if(!m.has(k))m.set(k,{name:k,id:slug(k)||'fotos',items:[],at:Infinity});
   albums=[...m.values()].sort((x,y)=>y.at-x.at);
   route();
 }).catch(()=>{albums=[];route()});
