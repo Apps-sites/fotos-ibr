@@ -38,6 +38,7 @@ select{min-height:44px;border-radius:999px;border:1.5px solid var(--g);backgroun
 .alb{display:block;text-align:left;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(13,43,37,.08);color:var(--dk)}
 .alb .cv{aspect-ratio:16/9;position:relative;background:var(--line)}
 .alb .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.alb .cv.livre{aspect-ratio:auto}.alb .cv.livre img{height:auto}
 .alb .n{position:absolute;right:10px;bottom:10px;background:rgba(13,43,37,.8);color:#fff;font-size:14px;font-weight:800;padding:4px 10px;border-radius:999px}
 .alb b{display:block;font-size:19px;line-height:1.2;padding:14px 16px 4px}
 .alb small{display:block;padding:0 16px 16px;color:var(--g);font-weight:800;font-size:15px}
@@ -127,7 +128,7 @@ function home(){
   for(const a of albums){
     const b=document.createElement('button');b.className='alb';
     const cv=document.createElement('div');cv.className='cv';
-    const im=document.createElement('img');im.loading='lazy';im.alt='';const cov=covers[a.name];im.src=typeof cov==='string'?cov:(a.items[0].thumb||a.items[0].src);
+    const im=document.createElement('img');im.loading='lazy';im.alt='';const cov=covers[a.name];im.src=typeof cov==='string'?cov:(a.items[0].thumb||a.items[0].src);if(typeof cov==='string')cv.classList.add('livre');
     const c=document.createElement('span');c.className='n';c.textContent=a.items.length?n(a.items.length):'Em breve';
     cv.append(im,c);
     const t=document.createElement('b');t.textContent=a.name;
@@ -143,7 +144,7 @@ function album(a){
     const im=document.createElement('img');im.loading='lazy';im.src=p.thumb||p.src;im.alt='';
     b.append(im);b.onclick=()=>open(i);grid.append(b);
   });
-  if(!shown.length){count.textContent='As fotos serão colocadas aqui em breve.';const cv=covers[a.name];if(typeof cv==='string'){const im=document.createElement('img');im.src=cv;im.alt=a.name;im.style.cssText='grid-column:1/-1;width:100%;max-width:720px;border-radius:18px;margin:0 auto';grid.append(im)}}
+  if(!shown.length){count.textContent='As fotos serão colocadas aqui em breve.';const cv=covers[a.name];if(typeof cv==='string'){const im=document.createElement('img');im.src=cv;im.alt=a.name;im.style.cssText='grid-column:1/-1;width:100%;max-width:480px;border-radius:18px;margin:0 auto';grid.append(im)}}
   window.scrollTo(0,0);
 }
 function route(){close();if(location.hash==='#minhas-fotos')return mine();const a=albums.find(x=>x.id===location.hash.slice(1));a?album(a):home()}
