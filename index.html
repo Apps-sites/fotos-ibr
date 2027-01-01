@@ -168,6 +168,10 @@ function loadModels(){
   return modelsP||(modelsP=(async()=>{
     await loadScript('rosto/face-api.js');const M='rosto/modelos';
     await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M)]);
+    // aquecimento: a 1ª execução prepara a placa de vídeo do celular (leva alguns segundos); fazemos isso enquanto a pessoa tira a selfie
+    try{const c=document.createElement('canvas');c.width=c.height=160;
+      await faceapi.detectSingleFace(c,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.3}));
+      await faceapi.nets.faceLandmark68Net.detectLandmarks(c);await faceapi.nets.faceRecognitionNet.computeFaceDescriptor(c)}catch(e){}
   })().catch(e=>{modelsP=null;throw e}));
 }
 function openFace(){face.classList.add('open');fStatus.textContent='';$('#fSel').hidden=true;$('#fCam').focus();loadModels().catch(()=>{});rostosP=rostosP||fetch('rostos.json').then(r=>r.json()).catch(e=>{rostosP=null;throw e})}
@@ -183,7 +187,10 @@ async function search(file){
     fStatus.textContent='Carregando o reconhecimento… (na primeira vez pode levar alguns segundos)';
     await loadModels();const rostos=await rostosP;
     fStatus.textContent='Procurando seu rosto…';
-    const img=await faceapi.fetchImage(url);
+    const big=await faceapi.fetchImage(url);
+    // selfies de celular têm até 12 MP: reduzimos para no máximo 1024 px, que basta para o rosto e é bem mais rápido
+    const k=Math.min(1,1024/Math.max(big.naturalWidth,big.naturalHeight));let img=big;
+    if(k<1){img=document.createElement('canvas');img.width=Math.round(big.naturalWidth*k);img.height=Math.round(big.naturalHeight*k);img.getContext('2d').drawImage(big,0,0,img.width,img.height)}
     let r=null;
     for(const size of [416,608,320,800]){r=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:.3})).withFaceLandmarks().withFaceDescriptor();if(r)break}
     if(!r){fStatus.textContent='Não encontramos um rosto nessa foto. Tente outra, de frente e com boa luz.';return}
